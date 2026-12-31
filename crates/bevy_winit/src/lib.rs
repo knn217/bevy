@@ -153,6 +153,7 @@ impl Plugin for WinitPlugin {
             .insert_resource(DisplayHandleWrapper(event_loop.owned_display_handle()))
             .insert_resource(EventLoopProxyWrapper(event_loop_proxy))
             .add_message::<RawWinitWindowEvent>()
+            .add_message::<RawWinitDeviceEvent>()
             .set_runner(|app| winit_runner(app, event_loop))
             .add_systems(
                 Last,
@@ -215,6 +216,18 @@ pub struct RawWinitWindowEvent {
     pub window_id: WindowId,
     /// The raw winit window event.
     pub event: winit::event::WindowEvent,
+}
+
+/// A raw [`winit::event::DeviceEvent`]: a key ([`DeviceEvent::Key`](winit::event::DeviceEvent::Key)),
+/// or a device added or removed. Other device events are not sent.
+///
+/// Keys are sent only while a window is focused; added and removed always.
+#[derive(Debug, Clone, Message)]
+pub struct RawWinitDeviceEvent {
+    /// The device that fired the event.
+    pub device_id: winit::event::DeviceId,
+    /// The raw winit device event.
+    pub event: winit::event::DeviceEvent,
 }
 
 /// A wrapper type around [`winit::event_loop::EventLoopProxy`] with the specific

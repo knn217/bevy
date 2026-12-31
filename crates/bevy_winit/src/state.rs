@@ -44,7 +44,8 @@ use crate::{
     converters::{self, convert_touch_phase},
     create_windows,
     system::{create_monitors, CachedWindow, WinitWindowPressedKeys},
-    AppSendEvent, CreateMonitorParams, CreateWindowParams, RawWinitWindowEvent, UpdateMode,
+    AppSendEvent, CreateMonitorParams, CreateWindowParams, RawWinitDeviceEvent,
+    RawWinitWindowEvent, UpdateMode,
     WinitSettings, WinitUserEvent, WINIT_WINDOWS,
 };
 
@@ -463,7 +464,7 @@ impl ApplicationHandler<WinitUserEvent> for WinitAppRunnerState {
     fn device_event(
         &mut self,
         _event_loop: &ActiveEventLoop,
-        _device_id: DeviceId,
+        device_id: DeviceId,
         event: DeviceEvent,
     ) {
         self.device_event_received = true;
@@ -471,6 +472,19 @@ impl ApplicationHandler<WinitUserEvent> for WinitAppRunnerState {
         if let DeviceEvent::MouseMotion { delta: (x, y) } = event {
             let delta = Vec2::new(x as f32, y as f32);
             self.bevy_window_events.send(MouseMotion { delta });
+        }
+
+        let send = match event {
+            DeviceEvent::Added | DeviceEvent::Removed => true,
+            DeviceEvent::Key(_) => {
+                let mut windows = self.world_mut().query::<&Window>();
+                windows.iter(self.world()).any(|window| window.focused)
+            }
+            _ => false,
+        };
+        if send {
+            self.world_mut()
+                .write_message(RawWinitDeviceEvent { device_id, event });
         }
     }
 
